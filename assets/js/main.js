@@ -761,23 +761,67 @@
     plans.forEach(card => {
       const precio = +card.dataset.precio;
       const anual = modo === 'anual';
-      const porMes = anual ? precio * D.mesesAnual / 12 : precio;
+      // El descuento del primer mes aplica al pago mensual: el precio normal se muestra tachado.
+      const promo = +card.dataset.promo || 0;
+      const porMes = anual ? precio * D.mesesAnual / 12 : precio * (100 - promo) / 100;
       tween($('.plan-amount', card), porMes, entero, 600);
       $('.plan-bill', card).textContent = anual
         ? `${pesos(precio * D.mesesAnual)} al año · ahorras ${pesos(precio * (12 - D.mesesAnual))}`
-        : 'Facturado mensualmente';
+        : promo ? `Luego ${pesos(precio)}/mes` : 'Facturado mensualmente';
+      if (promo) {
+        $('.plan-antes', card).style.visibility = anual ? 'hidden' : '';
+        $('.plan-primer', card).innerHTML = anual ? `${promo}% solo pagando mensual` : '<b>El primer mes</b>';
+      }
     });
     // La tabla comparativa muestra lo mismo que las tarjetas.
+    const tabla = $('.comp-tabla');
+    if (tabla) { tabla.dataset.modo = modo; tabla.pintarInfo?.(); }
     $$('[data-precio-comp]').forEach(th => {
       const precio = +th.dataset.precioComp;
       const anual = modo === 'anual';
-      tween($('.comp-precio strong', th), anual ? precio * D.mesesAnual / 12 : precio, entero, 600);
-      $('.comp-bill', th).textContent = anual ? `${pesos(precio * D.mesesAnual)} al año` : 'Facturado mensualmente';
+      const promo = +th.dataset.promo || 0;
+      tween($('.comp-precio strong', th), anual ? precio * D.mesesAnual / 12 : precio * (100 - promo) / 100, entero, 600);
+      $('.comp-bill', th).textContent = anual ? `${pesos(precio * D.mesesAnual)} al año` : promo ? `Luego ${pesos(precio)}/mes` : 'Facturado mensualmente';
+      if (promo) {
+        $('.comp-antes', th).style.visibility = anual ? 'hidden' : '';
+        $('.comp-primer', th).textContent = anual ? `${promo}% solo mensual` : 'El primer mes';
+      }
     });
     igualar('venta-pago', modo);
   });
-  plans.forEach(card => { const a = $('.plan-amount', card); a._v = +card.dataset.precio; });
-  $$('[data-precio-comp]').forEach(th => { $('.comp-precio strong', th)._v = +th.dataset.precioComp; });
+  plans.forEach(card => { const a = $('.plan-amount', card); a._v = +card.dataset.precio * (100 - (+card.dataset.promo || 0)) / 100; });
+  $$('[data-precio-comp]').forEach(th => { $('.comp-precio strong', th)._v = +th.dataset.precioComp * (100 - (+th.dataset.promo || 0)) / 100; });
+
+  // Tabla comparativa en celular: cada plan es una pestaña y la lista muestra solo el plan elegido.
+  const tablaComp = $('.comp-tabla');
+  if (tablaComp) {
+    const pestanas = $$('thead th.comp-plan', tablaComp);
+    const info = $('.comp-info td', tablaComp);
+    let sel = Math.max(0, pestanas.findIndex(t => t.classList.contains('is-featured')));
+    tablaComp.pintarInfo = () => {
+      const th = pestanas[sel];
+      const precio = +th.dataset.precioComp, promo = +th.dataset.promo || 0;
+      const nombre = $('b', th).textContent;
+      info.innerHTML = tablaComp.dataset.modo === 'anual'
+        ? `<b>${nombre}</b> · ${pesos(precio * D.mesesAnual / 12)}/mes pagando anual · ${pesos(precio * D.mesesAnual)} al año`
+        : promo
+          ? `<b>${nombre}</b> · <s>${pesos(precio)}</s> <b>${pesos(precio * (100 - promo) / 100)}</b> el primer mes · luego ${pesos(precio)}/mes`
+          : `<b>${nombre}</b> · ${pesos(precio)}/mes`;
+    };
+    const elegir = i => {
+      sel = i;
+      tablaComp.dataset.sel = i + 1;
+      pestanas.forEach((t, k) => { t.classList.toggle('is-sel', k === i); t.setAttribute('aria-selected', k === i); });
+      tablaComp.pintarInfo();
+    };
+    pestanas.forEach((t, i) => {
+      t.tabIndex = 0;
+      t.addEventListener('click', e => { if (!e.target.closest('a')) elegir(i); });
+      t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir(i); } });
+    });
+    tablaComp.dataset.modo = 'mensual';
+    elegir(sel);
+  }
 
   /* ------------------------------------------------------------------------
      Contratar: plan, forma de pago, migración (+/−) y total al instante
