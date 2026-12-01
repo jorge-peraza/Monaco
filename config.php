@@ -31,6 +31,9 @@ return [
     // Meses que se cobran al pagar anual (10 = dos meses gratis).
     'meses_anual' => 10,
 
+    // Promoción: descuento en el primer mes (porcentaje) en todos los planes menos los indicados.
+    'promo_primer_mes' => ['porcentaje' => 50, 'excepto' => ['starter']],
+
     // Migración de productos: pago único por cada bloque de productos.
     'migracion' => ['bloque' => 100, 'precio' => 1500],
 

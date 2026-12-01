@@ -1,6 +1,7 @@
 <?php defined('MONACO') || exit;
 $mesesGratis = 12 - $CFG['meses_anual'];
 $planes = $CFG['planes'];
+$promo = $CFG['promo_primer_mes'];
 ?>
 <section class="section ajusta pricing" id="planes">
   <div class="container">
@@ -23,15 +24,20 @@ $planes = $CFG['planes'];
 
     <div class="plans">
       <?php foreach ($planes as $i => $p): ?>
-        <article class="plan<?= $p['destacado'] ? ' is-featured' : '' ?>" data-reveal data-delay="<?= $i * 70 ?>" data-precio="<?= (int) $p['precio'] ?>">
+        <?php $conPromo = !in_array($p['id'], $promo['excepto'], true); ?>
+        <article class="plan<?= $p['destacado'] ? ' is-featured' : '' ?>" data-reveal data-delay="<?= $i * 70 ?>" data-precio="<?= (int) $p['precio'] ?>"<?= $conPromo ? ' data-promo="' . (int) $promo['porcentaje'] . '"' : '' ?>>
+          <?php if ($conPromo): ?><span class="plan-promo"><?= (int) $promo['porcentaje'] ?>% de descuento</span><?php endif; ?>
           <?php if ($p['destacado']): ?><span class="plan-flag">Más elegido</span><?php endif; ?>
           <h3><?= e($p['nombre']) ?></h3>
           <p class="plan-for"><?= e($p['para']) ?></p>
+          <?php $primerMes = $conPromo ? $p['precio'] * (100 - $promo['porcentaje']) / 100 : $p['precio']; ?>
+          <p class="plan-antes"><?php if ($conPromo): ?><s>$<?= dinero($p['precio']) ?></s><?php endif; ?></p>
           <div class="plan-price">
-            <span class="plan-cur">$</span><strong class="plan-amount"><?= dinero($p['precio']) ?></strong>
+            <span class="plan-cur">$</span><strong class="plan-amount"><?= dinero($primerMes) ?></strong>
             <span class="plan-per">/mes</span>
           </div>
-          <p class="plan-bill">Facturado mensualmente</p>
+          <p class="plan-primer"><?php if ($conPromo): ?><b>El primer mes</b><?php endif; ?></p>
+          <p class="plan-bill"><?= $conPromo ? 'Luego $' . dinero($p['precio']) . '/mes' : 'Facturado mensualmente' ?></p>
           <p class="plan-extra<?= $p['comision'] ? ' is-comision' : '' ?>"><?= $p['comision'] ? '+ ' . $p['comision'] . '% por venta concretada' : 'Sin comisión por venta' ?></p>
           <ul>
             <?php if ($p['todo']): ?><li class="plan-todo"><?= icono('check', 16) ?><span>Todo lo de <?= e($p['todo']) ?></span></li><?php endif; ?>
@@ -58,17 +64,21 @@ $planes = $CFG['planes'];
             <tr>
               <th scope="col"><span class="sr">Función</span></th>
               <?php foreach ($planes as $p): ?>
-                <th scope="col" class="comp-plan<?= $p['destacado'] ? ' is-featured' : '' ?>" data-precio-comp="<?= (int) $p['precio'] ?>">
+                <?php $conPromo = !in_array($p['id'], $promo['excepto'], true); ?>
+                <th scope="col" class="comp-plan<?= $p['destacado'] ? ' is-featured' : '' ?>" data-precio-comp="<?= (int) $p['precio'] ?>"<?= $conPromo ? ' data-promo="' . (int) $promo['porcentaje'] . '"' : '' ?>>
                   <?php if ($p['destacado']): ?><span class="comp-flag">Más elegido</span><?php endif; ?>
                   <b><?= e($p['nombre']) ?></b>
                   <small class="comp-para"><?= e($p['para']) ?></small>
-                  <span class="comp-precio">$<strong><?= dinero($p['precio']) ?></strong>/mes</span>
-                  <small class="comp-bill">Facturado mensualmente</small>
+                  <small class="comp-antes"><?php if ($conPromo): ?><s>$<?= dinero($p['precio']) ?></s><?php endif; ?></small>
+                  <span class="comp-precio">$<strong><?= dinero($conPromo ? $p['precio'] * (100 - $promo['porcentaje']) / 100 : $p['precio']) ?></strong><span class="comp-per">/mes</span></span>
+                  <small class="comp-primer"><?= $conPromo ? 'El primer mes' : '' ?></small>
+                  <small class="comp-bill"><?= $conPromo ? 'Luego $' . dinero($p['precio']) . '/mes' : 'Facturado mensualmente' ?></small>
                   <small class="comp-com"><?= $p['comision'] ? '+ ' . $p['comision'] . '% por venta' : 'Sin comisión' ?></small>
                   <a href="#contratar" class="btn btn-sm <?= $p['destacado'] ? 'btn-primary' : 'btn-ghost' ?>" data-plan-cta="<?= e($p['id']) ?>">Elegir</a>
                 </th>
               <?php endforeach; ?>
             </tr>
+            <tr class="comp-info" aria-live="polite"><td colspan="<?= count($planes) + 1 ?>"></td></tr>
           </thead>
           <tbody>
               <?php foreach ($CFG['comparativa'] as $clave => $valores): ?>
