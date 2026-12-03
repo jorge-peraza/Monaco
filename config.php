@@ -21,7 +21,7 @@ return [
     'contacto' => [
         // Número con lada de país, sin "+" ni espacios (ej. 5215512345678).
         'whatsapp' => '526311947463',
-        'correo'   => 'hola@monacoservices.com.mx',
+        'correo'   => 'jorgeperaza2828@gmail.com',
         // Correo que recibe los formularios en producción (Hostinger).
         'destino_formulario' => 'hola@monacoservices.com.mx',
     ],
